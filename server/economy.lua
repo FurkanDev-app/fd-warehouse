@@ -6,7 +6,10 @@ function Economy.PurchaseUnit(source, unitId)
     if unit.owner ~= nil then return false, 'already_owned' end
     if unit.economyMode == 'auction' then return false, 'auction_only' end
 
-    local price = unit.economyMode == 'owned' and Config.Economy.OwnedPrice or unit.price
+    -- unit.price her zaman depoya özgü, admin panelinde görünen gerçek fiyat
+    -- (Config.Economy.OwnedPrice/RentPrice sadece Units.Create'te varsayılan
+    -- değer olarak kullanılır) -- burada global sabiti değil onu kullan.
+    local price = unit.price
     if not Bridge.RemoveMoney(source, price, Config.Economy.Account, 'fd-warehouse:purchase') then
         return false, 'not_enough_money'
     end
@@ -21,9 +24,18 @@ function Economy.PurchaseUnit(source, unitId)
     DB.LogRent(unitId, identifier, unit.economyMode == 'rent' and 'rent' or 'purchase', price, rentExpire)
     Units.cache[unitId] = Units.Normalize(DB.GetUnit(unitId))
     Bridge.Notify(source, 'Depo satın alındı.', 'success')
+    Units.BroadcastEntranceUpdate(unitId)
     Units.BroadcastUpdate()
     return true
 end
+
+RegisterNetEvent(FDWH.Events.PurchaseUnit, function(unitId)
+    local source = source
+    local ok, err = Economy.PurchaseUnit(source, unitId)
+    if not ok then
+        Bridge.Notify(source, 'Satın alma başarısız: ' .. tostring(err), 'error')
+    end
+end)
 
 function Economy.RenewRent(source, unitId)
     local unit = Units.Get(unitId)
@@ -88,6 +100,7 @@ function Economy.StartExpirySweep()
                             Units.cache[row.id].status = 'for_sale'
                         end
                         Instances.ForceEvict(row.id, 'Kira süresi doldu')
+                        Units.BroadcastEntranceUpdate(row.id)
                     end
                 end
                 if #expired > 0 then Units.BroadcastUpdate() end

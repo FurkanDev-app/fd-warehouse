@@ -38,6 +38,7 @@ exports(FDWH.Exports.MarkUnitForAuction, function(unitId, reservePrice)
     if unit.owner ~= nil then return false, 'already_owned' end
     DB.UpdateUnit(unitId, { economy_mode = 'auction', status = 'auction', price = reservePrice or unit.price })
     Units.cache[unitId] = Units.Normalize(DB.GetUnit(unitId))
+    Units.BroadcastEntranceUpdate(unitId)
     Units.BroadcastUpdate()
     return true
 end)
@@ -60,6 +61,7 @@ exports(FDWH.Exports.AssignOwner, function(unitId, identifier, source, durationD
     if source then
         Bridge.Notify(source, 'Mezatı kazandınız, depo artık sizin.', 'success')
     end
+    Units.BroadcastEntranceUpdate(unitId)
     Units.BroadcastUpdate()
     return true
 end)
@@ -72,6 +74,7 @@ exports(FDWH.Exports.ReleaseUnit, function(unitId)
     DB.SetOwner(unitId, nil, nil, unit.economyMode == 'auction' and 'auction' or 'for_sale')
     DB.LogRent(unitId, unit.owner or 'system', 'release', 0, nil)
     Units.cache[unitId] = Units.Normalize(DB.GetUnit(unitId))
+    Units.BroadcastEntranceUpdate(unitId)
     Units.BroadcastUpdate()
     return true
 end)

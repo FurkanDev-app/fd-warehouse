@@ -66,7 +66,7 @@ function Units.Create(adminSource, payload)
 
     Units.cache[insertId] = Units.Normalize(DB.GetUnit(insertId))
     Stashes.RegisterForUnit(insertId, Units.cache[insertId].weightTier)
-    TriggerClientEvent(FDWH.Events.SpawnEntrances, -1, { Units.ToEntranceRow(Units.cache[insertId]) })
+    Units.BroadcastEntranceUpdate(insertId)
     Units.BroadcastUpdate()
     return insertId
 end
@@ -91,6 +91,7 @@ function Units.Update(adminSource, unitId, fields)
         Stashes.UpdateMaxWeight(unitId, fields.weightTier)
     end
 
+    Units.BroadcastEntranceUpdate(unitId)
     Units.BroadcastUpdate()
     return true
 end
@@ -138,14 +139,29 @@ function Units.ToAdminRow(unit)
     }
 end
 
--- Sadece dünyada entrance prop/target spawn etmek için gereken minimum veri.
+-- Dünyada entrance prop/target spawn etmek için gereken veri. status/price/
+-- economyMode dahil (owner identifier/password gibi hassas alanlar HARİÇ)
+-- çünkü client bunlara bakarak "Depoya Gir" mi yoksa "Kirala/Satın Al" mı
+-- göstereceğine karar veriyor -- bu yüzden TÜM oyunculara broadcast edilir.
 function Units.ToEntranceRow(unit)
     return {
         id = unit.id,
         coords = unit.coords,
         heading = unit.heading,
         streetLabel = unit.streetLabel,
+        status = Units.ResolveStatus(unit),
+        economyMode = unit.economyMode,
+        price = unit.price,
     }
+end
+
+-- Bir unit'in sahiplik/durumu değiştiğinde (satın alma, süre dolumu, mezat
+-- ataması vb.) dünyadaki entrance target'ının etiketini güncel tutmak için
+-- TÜM oyunculara (sadece adminlere değil) gönderilir.
+function Units.BroadcastEntranceUpdate(unitId)
+    local unit = Units.Get(unitId)
+    if not unit then return end
+    TriggerClientEvent(FDWH.Events.SpawnEntrances, -1, { Units.ToEntranceRow(unit) })
 end
 
 function Units.OwnerDisplayName(identifier)

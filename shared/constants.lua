@@ -16,6 +16,7 @@ FDWH.Events = {
     RequestUnits        = 'fd-warehouse:server:requestUnits',
     EnterUnit            = 'fd-warehouse:server:enterUnit',
     SubmitKeypadCode      = 'fd-warehouse:server:submitKeypadCode',
+    PurchaseUnit           = 'fd-warehouse:server:purchaseUnit',
 }
 
 FDWH.Callbacks = {

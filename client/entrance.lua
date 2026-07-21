@@ -1,13 +1,57 @@
--- Dünyadaki depo giriş kapıları: entrance prop + ox_target "Enter Storage".
+-- Dünyadaki depo giriş kapıları: entrance prop + ox_target "Enter Storage"/"Kirala".
 -- Mesafe bazlı streaming: onlarca/yüzlerce depo olabileceğinden hepsini
 -- her zaman spawn etmek yerine sadece yakındakiler (StreamRadius) fiziksel
 -- olarak var olur; uzaklaşınca despawn edilir.
 
 Entrances = {}       -- Entrances[unitId] = { entity, keypad, coords, heading, streetLabel } (sadece spawn edilmişler)
-EntranceRows = {}    -- EntranceRows[unitId] = row (TÜM depolar, spawn edilmiş olsun olmasın)
+EntranceRows = {}    -- EntranceRows[unitId] = row (TÜM depolar, spawn edilmiş olsun olmasın; status/price dahil)
 
 local STREAM_RADIUS = 80.0
 local DESPAWN_RADIUS = 110.0 -- histerezis: spawn/despawn sınırında titremeyi önler
+
+-- Sahiplik durumuna göre kapıdaki tek etkileşim seçeneğini oluşturur.
+-- Sunucu (Instances.EnterUnit / Economy.PurchaseUnit) her durumda yetkiyi
+-- tekrar doğruluyor -- burası sadece doğru etiketi/eylemi göstermek için.
+local function buildEntranceOption(row)
+    if row.status == 'for_sale' then
+        return {
+            name = 'fdwh_entrance_' .. row.id,
+            label = ('Kirala / Satın Al ($%d)'):format(row.price or 0),
+            icon = 'fa-solid fa-cart-shopping',
+            distance = 2.5,
+            onSelect = function()
+                local confirmed = lib.alertDialog({
+                    header = 'Depoyu Kirala',
+                    content = ('Bu depoyu $%d karşılığında kiralamak/satın almak istiyor musun?'):format(row.price or 0),
+                    centered = true,
+                    cancel = true,
+                })
+                if confirmed == 'confirm' then
+                    TriggerServerEvent(FDWH.Events.PurchaseUnit, row.id)
+                end
+            end,
+        }
+    elseif row.status == 'auction' then
+        return {
+            name = 'fdwh_entrance_' .. row.id,
+            label = 'Mezatta',
+            icon = 'fa-solid fa-gavel',
+            distance = 2.5,
+            onSelect = function()
+                lib.notify({ description = 'Bu depo mezatta, ilgili sistemden takip et.', type = 'inform' })
+            end,
+        }
+    end
+    return {
+        name = 'fdwh_entrance_' .. row.id,
+        label = 'Depoya Gir',
+        icon = 'fa-solid fa-warehouse',
+        distance = 2.5,
+        onSelect = function()
+            TriggerServerEvent(FDWH.Events.EnterUnit, row.id)
+        end,
+    }
+end
 
 -- Keypad, dünyadaki giriş kapısının yanına (instance'a hiç girmeden erişilebilir
 -- şekilde) kalıcı olarak spawn edilir -- sahip olmayan biri de doğru kodu
@@ -25,17 +69,7 @@ local function spawnEntrance(row)
     FreezeEntityPosition(entity, true)
     SetEntityAsMissionEntity(entity, true, true)
 
-    exports.ox_target:addLocalEntity(entity, {
-        {
-            name = 'fdwh_enter_' .. row.id,
-            label = 'Depoya Gir',
-            icon = 'fa-solid fa-warehouse',
-            distance = 2.5,
-            onSelect = function()
-                TriggerServerEvent(FDWH.Events.EnterUnit, row.id)
-            end,
-        },
-    })
+    exports.ox_target:addLocalEntity(entity, { buildEntranceOption(row) })
 
     lib.requestModel(Config.Interior.keypadPropModel)
     local off = Config.Interior.entranceKeypadOffset
@@ -68,9 +102,17 @@ local function removeEntrance(unitId)
     EntranceRows[unitId] = nil
 end
 
+-- Sahiplik/durum değiştiğinde (satın alma, süre dolumu, mezat ataması) aynı
+-- event tekrar gelir -- zaten spawn edilmiş bir kapı varsa etiketi güncel
+-- tutmak için target'ı yeniden kaydeder (prop'u yeniden oluşturmadan).
 RegisterNetEvent(FDWH.Events.SpawnEntrances, function(rows)
     for _, row in ipairs(rows) do
         EntranceRows[row.id] = row
+        local e = Entrances[row.id]
+        if e then
+            exports.ox_target:removeLocalEntity(e.entity)
+            exports.ox_target:addLocalEntity(e.entity, { buildEntranceOption(row) })
+        end
     end
 end)
 
