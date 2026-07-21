@@ -1,6 +1,8 @@
 -- Instance içi (void'deki) interior prop yaşam döngüsü: spawn/despawn + teleport.
+-- Keypad burada DEĞİL -- dünyadaki giriş kapısının yanında, bkz. client/entrance.lua
+-- (sahip olmayan biri instance'a girmeden koda erişebilmeli).
 
-InteriorEntities = {} -- InteriorEntities[unitId] = { shelves = {}, laptop = entity, keypad = entity }
+InteriorEntities = {} -- InteriorEntities[unitId] = { shelves = {}, laptop = entity }
 CurrentUnitId = nil
 
 local function spawnInterior(unitId, voidCoords)
@@ -26,13 +28,6 @@ local function spawnInterior(unitId, voidCoords)
     SetEntityAsMissionEntity(entry.laptop, true, true)
     RegisterLaptopTarget(entry.laptop, unitId)
 
-    lib.requestModel(Config.Interior.keypadPropModel)
-    local keypadPos = voidCoords + Config.Interior.keypadOffset
-    entry.keypad = CreateObject(Config.Interior.keypadPropModel, keypadPos.x, keypadPos.y, keypadPos.z, false, false, false)
-    FreezeEntityPosition(entry.keypad, true)
-    SetEntityAsMissionEntity(entry.keypad, true, true)
-    RegisterKeypadEntity(entry.keypad, unitId)
-
     InteriorEntities[unitId] = entry
 end
 
@@ -47,10 +42,6 @@ local function despawnInterior(unitId)
         exports.ox_target:removeLocalEntity(entry.laptop)
         DestroyLaptopDui(unitId)
         if DoesEntityExist(entry.laptop) then DeleteEntity(entry.laptop) end
-    end
-    if entry.keypad then
-        DestroyKeypadDui(unitId)
-        if DoesEntityExist(entry.keypad) then DeleteEntity(entry.keypad) end
     end
     InteriorEntities[unitId] = nil
 end

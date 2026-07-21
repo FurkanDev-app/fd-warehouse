@@ -5,8 +5,10 @@ end)
 
 AddEventHandler('onResourceStop', function(resourceName)
     if resourceName ~= GetCurrentResourceName() then return end
-    for unitId in pairs(InteriorEntities or {}) do
-        if DoesEntityExist(InteriorEntities[unitId].laptop) then DestroyLaptopDui(unitId) end
-        if DoesEntityExist(InteriorEntities[unitId].keypad) then DestroyKeypadDui(unitId) end
+    for unitId, entry in pairs(InteriorEntities or {}) do
+        if entry.laptop and DoesEntityExist(entry.laptop) then DestroyLaptopDui(unitId) end
+    end
+    for unitId, entry in pairs(Entrances or {}) do
+        if entry.keypad and DoesEntityExist(entry.keypad) then DestroyKeypadDui(unitId) end
     end
 end)

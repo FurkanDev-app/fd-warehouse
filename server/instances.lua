@@ -11,7 +11,11 @@ end
 
 -- Her giriş yolunun (ox_target "Enter Storage" VE keypad şifre doğrulaması)
 -- aktığı tek server-authoritative fonksiyon.
-function Instances.EnterUnit(source, unitId)
+-- viaKeypad=true: çağıran taraf (server/keypad.lua) 4 haneli kodu zaten
+-- unit.password'e karşı doğruladı -- doğru kodu bilen sahibi olmayan biri
+-- de (misafir, ortak, kilit açan hırsız) girebilmeli. Diğer tüm kontroller
+-- (durum, kira süresi) her koşulda geçerli kalır.
+function Instances.EnterUnit(source, unitId, viaKeypad)
     local unit = Units.Get(unitId)
     if not unit then return false, 'not_found' end
 
@@ -19,7 +23,7 @@ function Instances.EnterUnit(source, unitId)
     if unit.status == 'for_sale' or unit.status == 'auction' then
         return false, 'not_owned'
     end
-    if unit.owner ~= identifier and not Bridge.HasPermission(source, Config.Admin.permission) then
+    if not viaKeypad and unit.owner ~= identifier and not Bridge.HasPermission(source, Config.Admin.permission) then
         return false, 'not_owner'
     end
     if unit.economyMode == 'rent' and unit.rentExpire then

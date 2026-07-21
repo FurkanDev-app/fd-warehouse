@@ -118,25 +118,16 @@ function RegisterKeypadEntity(entity, unitId)
     end
 end
 
+-- Yakındaki bystander'ların DUI'si de canlı güncellensin diye: statebag
+-- sadece o entity'yi (dünyadaki keypad prop'unu) streamlemiş client'lara
+-- otomatik replike olur.
 AddStateBagChangeHandler(FDWH.Statebags.KeypadDigits, '', function(bagName, _, value)
     local entity = GetEntityFromStateBagName(bagName)
     if not DoesEntityExist(entity) then return end
     for unitId, entry in pairs(duiObjects) do
-        local ent = InteriorEntities[unitId] and InteriorEntities[unitId].keypad
+        local ent = Entrances[unitId] and Entrances[unitId].keypad
         if ent == entity then
             SendDuiMessage(entry.dui, json.encode({ action = 'updateDisplay', masked = string.rep('*', value or 0) }))
         end
     end
 end)
-
-function OpenKeypad(unitId)
-    -- Dünyadaki (instance dışı) giriş kapısındaki "Şifre Gir" için basit
-    -- ox_lib input tabanlı kısayol; instance içindeki gerçek keypad ise
-    -- yukarıdaki raycast-click akışını kullanır.
-    local input = lib.inputDialog('Depo Şifresi', {
-        { type = 'number', label = '4 Haneli Kod', min = 0, max = 9999, required = true },
-    })
-    if not input or not input[1] then return end
-    local code = ('%04d'):format(tonumber(input[1]) or 0)
-    TriggerServerEvent(FDWH.Events.SubmitKeypadCode, unitId, code)
-end

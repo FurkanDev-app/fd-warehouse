@@ -56,7 +56,10 @@ Config.Interior = {
     keypadPropModel = `prop_ld_keypad_01`,
     laptopPropModel = `prop_laptop_01a`,
     shelfPropModel = `prop_shelf_bag01`,
-    keypadOffset = vector3(0.9, -0.9, 1.0), -- entrance'a göre local offset
+    -- Keypad giriş kapısının yanına (entrance prop'una göre local offset:
+    -- x=sağ, y=ileri, z=yukarı), void interior'a DEĞİL -- sahip olmayan
+    -- biri de instance'a girmeden koda erişebilmeli.
+    entranceKeypadOffset = vector3(1.0, 0.0, 1.1),
     laptopCoords = vector3(0.0, 4.0, 0.0),
     laptopHeading = 0.0,
     voidZBase = -3000.0,
