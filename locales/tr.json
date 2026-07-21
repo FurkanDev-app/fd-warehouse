@@ -1,0 +1,15 @@
+{
+  "enter_storage": "Depoya Gir",
+  "enter_code": "Şifre Gir",
+  "use_laptop": "Laptopu Kullan",
+  "open_shelf": "Rafı Aç",
+  "wrong_code": "Yanlış şifre.",
+  "invalid_code": "Geçersiz kod.",
+  "unit_deleted": "Depo kaldırıldı.",
+  "rent_expired": "Kira süresi doldu.",
+  "not_owner": "Bu depo sana ait değil.",
+  "purchased": "Depo satın alındı.",
+  "renewed": "Kira yenilendi.",
+  "password_updated": "Şifre güncellendi.",
+  "upgraded": "Depo kapasitesi yükseltildi."
+}

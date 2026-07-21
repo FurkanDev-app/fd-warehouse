@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8" />
+<title>fd-warehouse laptop</title>
+<style>
+  html, body {
+    margin: 0; padding: 0; width: 512px; height: 512px;
+    background: linear-gradient(160deg, #14151c 0%, #0b0c10 100%);
+    display: flex; align-items: center; justify-content: center;
+    font-family: 'Segoe UI', system-ui, sans-serif;
+    color: #cfd1d8;
+  }
+  #idle { text-align: center; }
+  #idle .brand { font-size: 20px; font-weight: 700; letter-spacing: 1px; color: #6c7bff; margin-bottom: 8px; }
+  #idle .hint { font-size: 13px; color: #7a7c86; }
+  #idle .lock { font-size: 46px; margin-bottom: 14px; opacity: 0.8; }
+</style>
+</head>
+<body>
+  <!--
+    Bu sayfa sadece laptop prop'unun idle/lock-screen dokusu -- gerçek
+    etkileşim client/laptop_dui.lua'daki kamera-kilitli NUI overlay
+    (nui/admin SPA'sının 'laptop' görünümü) üzerinden yapılıyor.
+  -->
+  <div id="idle">
+    <div class="lock">🔒</div>
+    <div class="brand">fd-warehouse OS</div>
+    <div class="hint">Kullanmak için etkileşime geç</div>
+  </div>
+</body>
+</html>
