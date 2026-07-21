@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { MapPin, Package, Wallet, ChevronDown } from 'lucide-react'
 import { fetchNui } from '../lib/nui.js'
 import './CreateUnitModal.css'
 
@@ -6,6 +7,12 @@ const WEIGHT_TIERS = [
   { value: 1, label: '250kg' },
   { value: 2, label: '500kg' },
   { value: 3, label: '1000kg' },
+]
+
+const ECONOMY_MODES = [
+  { value: 'rent', label: 'Kiralama' },
+  { value: 'owned', label: 'Kalıcı Satın Alma' },
+  { value: 'auction', label: 'Mezat' },
 ]
 
 export default function CreateUnitModal({ onClose, onCreated }) {
@@ -49,15 +56,9 @@ export default function CreateUnitModal({ onClose, onCreated }) {
     if (res?.ok) onCreated(res)
   }
 
-  if (step === 'placement') {
-    return (
-      <div className="fdwh-modal-overlay">
-        <div className="fdwh-modal fdwh-modal-placement">
-          <p>Dünyada bir konuma bak ve <b>E</b> ile onayla…</p>
-        </div>
-      </div>
-    )
-  }
+  // Yerleştirme adımında NUI'nin kendisi görünmez (client/placement.lua SetNuiFocus(false,false)
+  // yapıp lib.showTextUI ile native "E / Backspace" ipucunu gösteriyor) -- 3D dünya tamamen açık kalsın.
+  if (step === 'placement') return null
 
   return (
     <div className="fdwh-modal-overlay">
@@ -65,17 +66,18 @@ export default function CreateUnitModal({ onClose, onCreated }) {
         <h2>Yeni Depo</h2>
 
         <label className="fdwh-field">
-          <span>Konum</span>
+          <span><MapPin size={12} strokeWidth={2} /> Konum</span>
           <input value={streetLabel} onChange={(e) => setStreetLabel(e.target.value)} />
         </label>
 
         <label className="fdwh-field">
-          <span>Ekonomi Modu</span>
-          <select value={economyMode} onChange={(e) => setEconomyMode(e.target.value)}>
-            <option value="rent">Kiralama</option>
-            <option value="owned">Kalıcı Satın Alma</option>
-            <option value="auction">Mezat</option>
-          </select>
+          <span><Wallet size={12} strokeWidth={2} /> Ekonomi Modu</span>
+          <div className="fdwh-select-wrap">
+            <select value={economyMode} onChange={(e) => setEconomyMode(e.target.value)}>
+              {ECONOMY_MODES.map((m) => <option key={m.value} value={m.value}>{m.label}</option>)}
+            </select>
+            <ChevronDown size={14} strokeWidth={2} className="fdwh-select-chevron" />
+          </div>
         </label>
 
         {economyMode !== 'auction' && (
@@ -86,10 +88,13 @@ export default function CreateUnitModal({ onClose, onCreated }) {
         )}
 
         <label className="fdwh-field">
-          <span>Ağırlık Kapasitesi</span>
-          <select value={weightTier} onChange={(e) => setWeightTier(Number(e.target.value))}>
-            {WEIGHT_TIERS.map((t) => <option key={t.value} value={t.value}>{t.label}</option>)}
-          </select>
+          <span><Package size={12} strokeWidth={2} /> Ağırlık Kapasitesi</span>
+          <div className="fdwh-select-wrap">
+            <select value={weightTier} onChange={(e) => setWeightTier(Number(e.target.value))}>
+              {WEIGHT_TIERS.map((t) => <option key={t.value} value={t.value}>{t.label}</option>)}
+            </select>
+            <ChevronDown size={14} strokeWidth={2} className="fdwh-select-chevron" />
+          </div>
         </label>
 
         <div className="fdwh-modal-actions">

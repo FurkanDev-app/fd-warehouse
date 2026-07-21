@@ -4,8 +4,11 @@ import LaptopApp from './components/LaptopApp.jsx'
 import { fetchNui } from './lib/nui.js'
 
 export default function App() {
-  const [view, setView] = useState('none') // 'none' | 'admin' | 'laptop'
-  const [laptopUnitId, setLaptopUnitId] = useState(null)
+  // Dev'de (npm run dev, gerçek NUI yok) önizleme için otomatik açılır.
+  // #laptop / #create hash'i ile hangi görünümün önizleneceği seçilebilir (sadece dev).
+  const devView = import.meta.env.DEV ? (window.location.hash.replace('#', '') || 'admin') : 'none'
+  const [view, setView] = useState(devView === 'laptop' ? 'laptop' : devView === 'admin' || devView === 'create' ? 'admin' : 'none')
+  const [laptopUnitId, setLaptopUnitId] = useState(devView === 'laptop' ? 1 : null)
 
   const closeAdmin = useCallback(() => {
     setView('none')
@@ -39,7 +42,7 @@ export default function App() {
     return () => window.removeEventListener('keydown', onKey)
   }, [view, closeAdmin, closeLaptop])
 
-  if (view === 'admin') return <AdminPanel onClose={closeAdmin} />
+  if (view === 'admin') return <AdminPanel onClose={closeAdmin} autoOpenCreate={devView === 'create'} />
   if (view === 'laptop') return <LaptopApp unitId={laptopUnitId} onClose={closeLaptop} />
   return null
 }

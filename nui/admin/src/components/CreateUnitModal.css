@@ -4,28 +4,26 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  background: rgba(8, 8, 10, 0.55);
+  background: oklch(0 0 0 / 55%);
   z-index: 10;
+  animation: fdwh-overlay-in var(--dur-med) var(--ease-out-expo);
 }
 
 .fdwh-modal {
-  width: min(380px, 90vw);
-  background: var(--panel-bg);
-  border: 1px solid var(--panel-border);
+  width: min(360px, 90vw);
+  background: var(--surface);
+  border: 1px solid var(--border);
   border-radius: var(--radius-lg);
-  padding: 22px;
-  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.5);
-}
-
-.fdwh-modal-placement {
-  text-align: center;
-  color: var(--text-secondary);
-  font-size: 14px;
+  padding: 20px;
+  box-shadow: var(--shadow-modal);
+  animation: fdwh-panel-in 220ms var(--ease-out-expo);
 }
 
 .fdwh-modal h2 {
   margin: 0 0 16px;
-  font-size: 17px;
+  font-size: 15px;
+  font-weight: 650;
+  color: var(--ink);
 }
 
 .fdwh-field {
@@ -33,23 +31,49 @@
   flex-direction: column;
   gap: 6px;
   margin-bottom: 12px;
-  font-size: 12.5px;
-  color: var(--text-secondary);
+  font-size: 12px;
+  font-weight: 550;
+  color: var(--muted);
+}
+.fdwh-field > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
 }
 
 .fdwh-field input,
 .fdwh-field select {
-  background: #131318;
-  border: 1px solid var(--panel-border);
+  background: var(--bg);
+  border: 1px solid var(--border);
   border-radius: var(--radius-sm);
-  padding: 9px 11px;
-  color: var(--text-primary);
-  font-size: 13.5px;
+  padding: 8px 10px;
+  color: var(--ink);
+  font-size: 13px;
   outline: none;
+  transition: border-color var(--dur-fast) ease;
+  width: 100%;
 }
+.fdwh-field input:hover,
+.fdwh-field select:hover { border-color: var(--border-strong); }
 .fdwh-field input:focus,
 .fdwh-field select:focus {
-  border-color: var(--accent);
+  border-color: var(--primary);
+}
+
+.fdwh-select-wrap {
+  position: relative;
+}
+.fdwh-select-wrap select {
+  appearance: none;
+  padding-right: 30px;
+}
+.fdwh-select-chevron {
+  position: absolute;
+  right: 10px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--muted-2);
+  pointer-events: none;
 }
 
 .fdwh-modal-actions {
@@ -63,12 +87,14 @@
 .fdwh-btn-confirm {
   border: none;
   border-radius: var(--radius-sm);
-  padding: 9px 16px;
-  font-size: 13px;
+  padding: 8px 15px;
+  font-size: 12.5px;
   font-weight: 600;
-  color: #fff;
+  transition: background var(--dur-fast) ease, transform var(--dur-fast) var(--ease-out-expo);
 }
-.fdwh-btn-secondary { background: #2a2b33; }
-.fdwh-btn-confirm { background: var(--accent); }
-.fdwh-btn-confirm:hover { background: var(--accent-hover); }
-.fdwh-btn-confirm:disabled { opacity: 0.6; cursor: default; }
+.fdwh-btn-secondary { background: var(--surface-3); color: var(--ink); }
+.fdwh-btn-secondary:hover { background: var(--border-strong); }
+.fdwh-btn-confirm { background: var(--primary); color: var(--primary-ink); }
+.fdwh-btn-confirm:hover { background: var(--primary-hover); }
+.fdwh-btn-confirm:active { transform: scale(0.97); }
+.fdwh-btn-confirm:disabled { opacity: 0.55; cursor: default; }

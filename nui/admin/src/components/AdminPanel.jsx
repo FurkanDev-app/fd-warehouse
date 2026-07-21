@@ -1,17 +1,19 @@
 import { useEffect, useMemo, useState } from 'react'
+import { Warehouse, Plus, X, Search, KeyRound, MapPin, Trash2, PackageSearch } from 'lucide-react'
 import { fetchNui } from '../lib/nui.js'
 import { formatCountdown, formatWeight, statusMeta } from '../lib/format.js'
 import CreateUnitModal from './CreateUnitModal.jsx'
 import './AdminPanel.css'
 
-export default function AdminPanel({ onClose }) {
+export default function AdminPanel({ onClose, autoOpenCreate = false }) {
   const [rows, setRows] = useState([])
+  const [loading, setLoading] = useState(true)
   const [search, setSearch] = useState('')
-  const [showCreate, setShowCreate] = useState(false)
+  const [showCreate, setShowCreate] = useState(autoOpenCreate)
   const [, forceTick] = useState(0)
 
   useEffect(() => {
-    fetchNui('admin:listUnits').then((r) => setRows(r || []))
+    fetchNui('admin:listUnits').then((r) => { setRows(r || []); setLoading(false) })
   }, [])
 
   useEffect(() => {
@@ -53,7 +55,7 @@ export default function AdminPanel({ onClose }) {
     if (res?.ok) window.alert(`Yeni şifre: ${res.code}`)
   }
 
-  function handleCreated(unit) {
+  function handleCreated() {
     setShowCreate(false)
     fetchNui('admin:listUnits').then((r) => setRows(r || []))
   }
@@ -62,19 +64,30 @@ export default function AdminPanel({ onClose }) {
     <div className="fdwh-overlay">
       <div className="fdwh-panel">
         <header className="fdwh-header">
-          <h1>Manage Storage Units</h1>
+          <div className="fdwh-heading">
+            <span className="fdwh-heading-icon"><Warehouse size={17} strokeWidth={2} /></span>
+            <h1>Manage Storage Units</h1>
+          </div>
           <div className="fdwh-header-actions">
-            <button className="fdwh-btn fdwh-btn-primary" onClick={() => setShowCreate(true)}>+</button>
-            <button className="fdwh-btn fdwh-btn-danger" onClick={onClose}>×</button>
+            <button className="fdwh-btn-primary" onClick={() => setShowCreate(true)}>
+              <Plus size={16} strokeWidth={2.25} />
+              <span>New Unit</span>
+            </button>
+            <button className="fdwh-icon-ghost fdwh-icon-ghost-close" onClick={onClose} aria-label="Kapat">
+              <X size={17} strokeWidth={2} />
+            </button>
           </div>
         </header>
 
-        <input
-          className="fdwh-search"
-          placeholder="Search Owner or Id..."
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-        />
+        <div className="fdwh-search-wrap">
+          <Search size={15} strokeWidth={2} className="fdwh-search-icon" />
+          <input
+            className="fdwh-search"
+            placeholder="Search Owner or Id…"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+          />
+        </div>
 
         <div className="fdwh-table-wrap">
           <table className="fdwh-table">
@@ -86,30 +99,66 @@ export default function AdminPanel({ onClose }) {
                 <th>Rent Expire</th>
                 <th>Weight</th>
                 <th>Localization</th>
-                <th></th>
+                <th aria-hidden="true"></th>
               </tr>
             </thead>
             <tbody>
-              {filtered.map((row) => {
+              {loading && (
+                Array.from({ length: 4 }).map((_, i) => (
+                  <tr key={`sk-${i}`} className="fdwh-row-skeleton">
+                    <td colSpan={7}><div className="fdwh-skeleton-bar" /></td>
+                  </tr>
+                ))
+              )}
+
+              {!loading && filtered.map((row, i) => {
                 const meta = statusMeta(row)
+                const pct = row.weightMax ? Math.min(100, Math.round((row.weightUsed / row.weightMax) * 100)) : 0
                 return (
-                  <tr key={row.id}>
+                  <tr key={row.id} className="fdwh-row" style={{ '--row-i': i }}>
                     <td className="fdwh-id">#{row.id}</td>
-                    <td>{row.owner || 'Available for rent'}</td>
-                    <td><span className={`fdwh-pill fdwh-pill-${meta.tone}`}>{meta.label}</span></td>
-                    <td>{row.economyMode === 'rent' ? formatCountdown(row.rentExpire) : '-'}</td>
-                    <td>{formatWeight(row.weightUsed)}/{formatWeight(row.weightMax)}</td>
-                    <td>{row.streetLabel}</td>
+                    <td className={row.owner ? 'fdwh-owner' : 'fdwh-owner fdwh-owner-empty'}>
+                      {row.owner || 'Available for rent'}
+                    </td>
+                    <td>
+                      <span className={`fdwh-pill fdwh-pill-${meta.tone}`}>
+                        <span className="fdwh-pill-dot" />
+                        {meta.label}
+                      </span>
+                    </td>
+                    <td className="fdwh-muted-cell">{formatCountdown(row.rentExpire)}</td>
+                    <td>
+                      <div className="fdwh-weight-cell">
+                        <span>{formatWeight(row.weightUsed)}/{formatWeight(row.weightMax)}</span>
+                        <div className="fdwh-weight-bar"><div style={{ width: `${pct}%` }} /></div>
+                      </div>
+                    </td>
+                    <td className="fdwh-muted-cell">{row.streetLabel}</td>
                     <td className="fdwh-actions">
-                      <button className="fdwh-icon-btn fdwh-icon-edit" title="Şifreyi sıfırla" onClick={() => handleResetPassword(row.id)}>⚙</button>
-                      <button className="fdwh-icon-btn fdwh-icon-preview" title="Konumu önizle" onClick={() => handlePreview(row.id)}>⌂</button>
-                      <button className="fdwh-icon-btn fdwh-icon-delete" title="Sil" onClick={() => handleDelete(row.id)}>🗑</button>
+                      <button className="fdwh-icon-ghost" title="Şifreyi sıfırla" onClick={() => handleResetPassword(row.id)}>
+                        <KeyRound size={15} strokeWidth={2} />
+                      </button>
+                      <button className="fdwh-icon-ghost" title="Konumu önizle" onClick={() => handlePreview(row.id)}>
+                        <MapPin size={15} strokeWidth={2} />
+                      </button>
+                      <button className="fdwh-icon-ghost fdwh-icon-ghost-danger" title="Sil" onClick={() => handleDelete(row.id)}>
+                        <Trash2 size={15} strokeWidth={2} />
+                      </button>
                     </td>
                   </tr>
                 )
               })}
-              {filtered.length === 0 && (
-                <tr><td colSpan={7} className="fdwh-empty">Depo bulunamadı</td></tr>
+
+              {!loading && filtered.length === 0 && (
+                <tr className="fdwh-empty-row">
+                  <td colSpan={7}>
+                    <div className="fdwh-empty">
+                      <PackageSearch size={22} strokeWidth={1.5} />
+                      <p>{search ? 'Eşleşen depo yok' : 'Henüz depo oluşturulmadı'}</p>
+                      {!search && <span>Başlamak için "New Unit" ile bir konum seç</span>}
+                    </div>
+                  </td>
+                </tr>
               )}
             </tbody>
           </table>

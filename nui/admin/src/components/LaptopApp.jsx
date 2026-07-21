@@ -1,20 +1,22 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { LayoutGrid, KeyRound, ArrowUpCircle, Settings, X, Package, Clock, RefreshCw, CheckCircle2, AlertCircle } from 'lucide-react'
 import { fetchNui } from '../lib/nui.js'
 import { formatCountdown, formatWeight } from '../lib/format.js'
 import './LaptopApp.css'
 
 const TABS = [
-  { id: 'overview', label: 'Genel Bakış' },
-  { id: 'password', label: 'Şifre' },
-  { id: 'upgrades', label: 'Yükseltmeler' },
-  { id: 'settings', label: 'Ayarlar' },
+  { id: 'overview', label: 'Genel', icon: LayoutGrid },
+  { id: 'password', label: 'Şifre', icon: KeyRound },
+  { id: 'upgrades', label: 'Yükselt', icon: ArrowUpCircle },
+  { id: 'settings', label: 'Ayarlar', icon: Settings },
 ]
 
 export default function LaptopApp({ unitId, onClose }) {
   const [tab, setTab] = useState('overview')
   const [status, setStatus] = useState(null)
-  const [code, setCode] = useState('')
+  const [digits, setDigits] = useState(['', '', '', ''])
   const [message, setMessage] = useState(null)
+  const inputRefs = [useRef(), useRef(), useRef(), useRef()]
 
   async function refresh() {
     const res = await fetchNui('laptop:getStatus', { unitId })
@@ -22,16 +24,30 @@ export default function LaptopApp({ unitId, onClose }) {
   }
 
   useEffect(() => { refresh() }, [unitId])
+  useEffect(() => { if (message) { const t = setTimeout(() => setMessage(null), 3200); return () => clearTimeout(t) } }, [message])
+
+  function setDigit(i, value) {
+    const v = value.replace(/\D/g, '').slice(-1)
+    const next = [...digits]
+    next[i] = v
+    setDigits(next)
+    if (v && i < 3) inputRefs[i + 1].current?.focus()
+  }
+
+  function handleKeyDown(i, e) {
+    if (e.key === 'Backspace' && !digits[i] && i > 0) inputRefs[i - 1].current?.focus()
+  }
 
   async function submitPassword(e) {
     e.preventDefault()
+    const code = digits.join('')
     if (!/^\d{4}$/.test(code)) {
       setMessage({ type: 'error', text: '4 haneli bir kod gir.' })
       return
     }
     const res = await fetchNui('laptop:setPassword', { unitId, code })
     setMessage(res?.ok ? { type: 'success', text: 'Şifre güncellendi.' } : { type: 'error', text: res?.error || 'Hata oluştu.' })
-    setCode('')
+    setDigits(['', '', '', ''])
   }
 
   async function renew() {
@@ -50,7 +66,9 @@ export default function LaptopApp({ unitId, onClose }) {
   if (!status) {
     return (
       <div className="fdwh-laptop-overlay">
-        <div className="fdwh-laptop-screen fdwh-laptop-loading">Yükleniyor…</div>
+        <div className="fdwh-laptop-screen fdwh-laptop-loading">
+          <div className="fdwh-laptop-spinner" />
+        </div>
       </div>
     )
   }
@@ -62,19 +80,28 @@ export default function LaptopApp({ unitId, onClose }) {
       <div className="fdwh-laptop-screen">
         <div className="fdwh-laptop-topbar">
           <span>fd-warehouse OS — Depo #{unitId}</span>
-          <button onClick={onClose}>×</button>
+          <button onClick={onClose} aria-label="Kapat"><X size={15} strokeWidth={2} /></button>
         </div>
 
         <nav className="fdwh-laptop-tabs">
-          {TABS.map((t) => (
-            <button key={t.id} className={tab === t.id ? 'active' : ''} onClick={() => setTab(t.id)}>
-              {t.label}
-            </button>
-          ))}
+          {TABS.map((t) => {
+            const Icon = t.icon
+            return (
+              <button key={t.id} className={tab === t.id ? 'active' : ''} onClick={() => setTab(t.id)}>
+                <Icon size={13} strokeWidth={2} />
+                {t.label}
+              </button>
+            )
+          })}
         </nav>
 
         <div className="fdwh-laptop-body">
-          {message && <div className={`fdwh-laptop-msg ${message.type}`}>{message.text}</div>}
+          {message && (
+            <div className={`fdwh-laptop-msg ${message.type}`}>
+              {message.type === 'success' ? <CheckCircle2 size={14} strokeWidth={2} /> : <AlertCircle size={14} strokeWidth={2} />}
+              {message.text}
+            </div>
+          )}
 
           {tab === 'overview' && (
             <div className="fdwh-laptop-card">
@@ -82,15 +109,18 @@ export default function LaptopApp({ unitId, onClose }) {
                 <span>Konum</span><b>{status.streetLabel}</b>
               </div>
               <div className="fdwh-laptop-row">
-                <span>Ağırlık</span><b>{formatWeight(status.weightUsed)} / {formatWeight(status.weightMax)}</b>
+                <span><Package size={12} strokeWidth={2} /> Ağırlık</span>
+                <b>{formatWeight(status.weightUsed)} / {formatWeight(status.weightMax)}</b>
               </div>
               <div className="fdwh-laptop-bar"><div style={{ width: `${usedPct}%` }} /></div>
               {status.economyMode === 'rent' && (
                 <>
                   <div className="fdwh-laptop-row">
-                    <span>Kira Süresi</span><b>{formatCountdown(status.rentExpire)}</b>
+                    <span><Clock size={12} strokeWidth={2} /> Kira Süresi</span><b>{formatCountdown(status.rentExpire)}</b>
                   </div>
-                  <button className="fdwh-laptop-action" onClick={renew}>Kirayı Yenile (${status.price})</button>
+                  <button className="fdwh-laptop-action" onClick={renew}>
+                    <RefreshCw size={13} strokeWidth={2} /> Kirayı Yenile (${status.price})
+                  </button>
                 </>
               )}
             </div>
@@ -99,13 +129,20 @@ export default function LaptopApp({ unitId, onClose }) {
           {tab === 'password' && (
             <form className="fdwh-laptop-card" onSubmit={submitPassword}>
               <p className="fdwh-laptop-hint">Keypad'de kullanılacak 4 haneli kodu belirle.</p>
-              <input
-                className="fdwh-laptop-code-input"
-                value={code}
-                onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 4))}
-                placeholder="••••"
-                inputMode="numeric"
-              />
+              <div className="fdwh-code-group">
+                {digits.map((d, i) => (
+                  <input
+                    key={i}
+                    ref={inputRefs[i]}
+                    className="fdwh-code-digit"
+                    value={d}
+                    onChange={(e) => setDigit(i, e.target.value)}
+                    onKeyDown={(e) => handleKeyDown(i, e)}
+                    inputMode="numeric"
+                    maxLength={1}
+                  />
+                ))}
+              </div>
               <button className="fdwh-laptop-action" type="submit">Şifreyi Güncelle</button>
             </form>
           )}
@@ -118,7 +155,7 @@ export default function LaptopApp({ unitId, onClose }) {
                     <span>Sıradaki kapasite</span><b>{status.nextTier.label}</b>
                   </div>
                   <button className="fdwh-laptop-action" onClick={purchaseUpgrade}>
-                    Yükselt (${status.nextTier.cost})
+                    <ArrowUpCircle size={13} strokeWidth={2} /> Yükselt (${status.nextTier.cost})
                   </button>
                 </>
               ) : (
@@ -129,7 +166,9 @@ export default function LaptopApp({ unitId, onClose }) {
 
           {tab === 'settings' && (
             <div className="fdwh-laptop-card">
-              <p className="fdwh-laptop-hint">Depo modu: {status.economyMode}</p>
+              <div className="fdwh-laptop-row">
+                <span>Depo Modu</span><b>{status.economyMode}</b>
+              </div>
             </div>
           )}
         </div>
